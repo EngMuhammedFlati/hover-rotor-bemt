@@ -1,5 +1,7 @@
 # Hover rotor performance: momentum theory and BEMT with verification and validation
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24723137.svg)](https://doi.org/10.5281/zenodo.24723137)
+
 MATLAB code for the hover performance of a helicopter rotor, using simple momentum theory and
 blade element momentum theory (BEMT) with Prandtl tip loss. The code is checked in two ways:
 
@@ -81,7 +83,9 @@ new implementation with verification and validation added.
 
 ## Citation
 
-See `CITATION.cff`, or use the DOI shown on the Zenodo record of this repository.
+M. A. K. Flati, *Hover rotor performance: momentum theory and BEMT with verification and validation*,
+software and report, Zenodo, 2026. https://doi.org/10.5281/zenodo.24723137 (all versions;
+v1.0.0 is https://doi.org/10.5281/zenodo.24723138). See also `CITATION.cff`.
 
 ## License
 
