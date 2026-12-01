@@ -1,0 +1,29 @@
+id,test,value,reference,rel_error,tolerance,pass
+V1,"ISA density at 0 m (kg/m^3)",1.22500001812429,1.225,1.8124287848309e-08,1e-05,1
+V1,"ISA density at 1000 m (kg/m^3)",1.11165967369969,1.11166,3.26300308994831e-07,1e-05,1
+V1,"ISA density at 2000 m (kg/m^3)",1.00655375361064,1.00655,3.75361063587043e-06,1e-05,1
+V1,"ISA density at 3000 m (kg/m^3)",0.909254345251703,0.90925,4.34525170300848e-06,1e-05,1
+V1,"ISA density at 4000 m (kg/m^3)",0.819346598918796,0.81935,3.40108120433502e-06,1e-05,1
+V2,"thrust T (N)",269682.875,269682.875,0,0.0001,1
+V2,"disk area A (m^2)",314.159265358979,314.159265358979,0,0.0001,1
+V2,"induced velocity v_i (m/s)",18.7183991092139,18.7183992476864,7.39766845695559e-09,0.0001,1
+V2,"ideal power (W)",5048031.68717023,5048031.7245139,7.39766845061267e-09,0.0001,1
+V2,"figure of merit, ideal rotor",1,1,0,0.0001,1
+V2,"power from C_P equals T v_i (W)",5048031.68717023,5048031.7245139,7.39766845061267e-09,0.0001,1
+V3,"uniform inflow, max |lambda - exact|",0,0,0,1e-12,1
+V3,"C_T = 2 lambda^2",0.00742362692346508,0.00742362692346508,0,1e-12,1
+V3,"C_P = C_T^1.5 / sqrt(2)",0.000452281901536925,0.000452281901536925,8.89789356017999e-19,1e-12,1
+V3,"figure of merit = 1",1,1,1.11022302462516e-16,1e-12,1
+V3,"C_T blade element = C_T momentum",0.00742362692346508,0.00742362692346508,4.2709889088864e-17,1e-12,1
+V4,"linear twist: max |lambda - exact| at the element centres",0,0,0,1e-14,1
+V4,"observed order of C_T (finest pair)",1.99994182915824,2,5.81708417639604e-05,0.05,1
+V4,"observed order of C_P (finest pair)",1.99999787344242,2,2.12655757936275e-06,0.05,1
+V4,"GCI of C_T, N = 40/80/160: Celik p",1.99544929211162,2,0.0045507078883813,0.05,1
+V4,"GCI band covers the true error of N = 160",3.51833632456616e-06,2.8052571198818e-06,NaN,NaN,1
+V5,"tip loss: C_T momentum = C_T blade element",0.00303083208342264,0.00303083208342264,4.29269115269946e-16,1e-10,1
+V5,"tip loss: fixed-point residual of F",1.25455201782643e-14,0,1.25455201782643e-14,1e-12,1
+V5,"tip loss lowers C_T at the same pitch",0.00303083208342264,0.0030781866455913,NaN,NaN,1
+V5,"kappa > 1 for the twisted rotor",1.03692621072131,1,NaN,NaN,1
+V5,"untwisted rotor has larger kappa at the same C_T",1.12245437137892,1.03692621072131,NaN,NaN,1
+V6,"C_T with 1024 blades vs no tip loss",0.00307809970428259,0.00307818665941044,2.82488157709705e-05,0.002,1
+V6,"C_T rises monotonically with Nb",NaN,NaN,NaN,NaN,1

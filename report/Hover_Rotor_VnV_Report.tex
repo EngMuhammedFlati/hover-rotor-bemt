@@ -1,0 +1,290 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\renewcommand{\arraystretch}{1.15}
+\setlist{itemsep=2pt, topsep=4pt}
+\emergencystretch=3em
+\captionsetup{font=small, labelfont=bf}
+\newcommand{\CT}{C_T}
+\newcommand{\CP}{C_P}
+\graphicspath{{figures/}}
+
+\title{\textbf{Hover Performance of a Helicopter Rotor:\\ A Rebuilt Momentum and Blade Element Code with Verification and Validation}}
+\author{Muhammed Abdalrahman Kjol Flati\\ \small B.Sc. Aeronautical Engineering, Karary University}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent This report rebuilds and checks the hover performance code of a 2025 graduation project at Karary University, which compared momentum theory and blade element theory for a helicopter rotor in hover. The original code was lost, and the original results had clear problems: a rotor disk about 15 times too small for the 27,500\,kg aircraft studied, wrong units, thrust coefficients up to 8, and text that contradicted the plots. The new MATLAB code solves momentum theory and blade element momentum theory (BEMT) with Prandtl tip loss. It passes 28 verification tests against exact answers, including an exact inflow solution and a grid convergence study that shows the expected second-order convergence. It was then validated against the four rotor tests of Knight and Hefner (NACA TN-626, 1937), using airfoil data from their separate airfoil tests and no tuning. BEMT with tip loss predicts thrust with a mean error of 7.6\% and power at the measured thrust with a mean error of 8.0\%, better than BEMT without tip loss (10.6\% and 10.1\%) and modified momentum theory (13.3\% for power). At 10$^\circ$ pitch and above the thrust error is at most 4.7\%; power is under-predicted by up to 10\% (about 8\% for 3 to 5 blades) because the rotor blades have more drag than the two-dimensional airfoil tests show. Finally, the parametric study of the original project was repeated with realistic inputs. Hovering 27,500\,kg with an 11\,m rotor at sea level needs about 5.9\,MW (6.3\,MW after the validation correction), not the 17 to 34\,MW of ideal power implied by the original disk size.
+\end{abstract}
+
+\section{Introduction}
+The graduation project ``Comparative Analysis of the Theoretical Models for Hover Flight'' (Karary University, January 2025) compared simple momentum theory and blade element theory in MATLAB for a helicopter of 27,500\,kg. It studied the effect of altitude, weight, number of blades, chord and radius, and compared the two theories with a set of measured data \cite{grad2025}. The project had no verification or validation step, and a later review found several errors (Section~\ref{sec:corrections}).
+
+The original code was lost with the author's laptop. This report therefore rebuilds the code from the equations of the original report and of Leishman \cite{leishman2006}, and adds the two steps that were missing:
+\begin{itemize}
+\item \textbf{Verification}: does the code solve its equations correctly? Each test compares the code with an exact answer.
+\item \textbf{Validation}: do the equations describe real rotors? The code is compared with published rotor tests, with inputs taken from independent airfoil tests.
+\end{itemize}
+The parametric study of the original project is then repeated with realistic inputs.
+
+\section{Theory}
+\subsection{Momentum theory}
+For a rotor of radius $R$ and disk area $A = \pi R^2$ producing thrust $T$ (equal to the weight in hover) in air of density $\rho$, simple momentum theory gives the induced velocity and the ideal power \cite{leishman2006}
+\begin{equation}
+v_i = \sqrt{\frac{T}{2\rho A}}, \qquad P_i = T v_i .
+\end{equation}
+With tip speed $\Omega R$, the thrust and power coefficients are $\CT = T/(\rho A (\Omega R)^2)$ and $\CP = P/(\rho A (\Omega R)^3)$. Modified momentum theory adds an induced power factor $\kappa$ and the profile power of blades with solidity $\sigma = N_b c/(\pi R)$ and drag coefficient $C_{d0}$:
+\begin{equation}
+\CP = \kappa \frac{\CT^{3/2}}{\sqrt 2} + \frac{\sigma C_{d0}}{8}, \qquad
+\mathrm{FM} = \frac{\CT^{3/2}/\sqrt2}{\CP}.
+\end{equation}
+Disk loading is $T/A$ and power loading is $T/P$. Air density comes from the International Standard Atmosphere with geometric altitude converted to geopotential altitude \cite{ussa1976}.
+
+\subsection{Blade element momentum theory}
+With $r = y/R$, local pitch $\theta(r)$, inflow ratio $\lambda = v/(\Omega R)$, lift curve slope $a_0$ and Prandtl tip loss factor $F$, the inflow in each annulus is \cite{leishman2006}
+\begin{equation}
+\lambda(r) = \frac{\sigma a_0}{16 F}\left(\sqrt{1 + \frac{32 F}{\sigma a_0}\theta r} - 1\right), \qquad
+F = \frac{2}{\pi}\arccos\!\left(e^{-f}\right), \quad f = \frac{N_b}{2}\frac{1-r}{\lambda}.
+\label{eq:bemt}
+\end{equation}
+Equation~(\ref{eq:bemt}) is solved by fixed-point iteration on $F$, starting from $F = 1$. The thrust and power follow from
+\begin{equation}
+\mathrm d\CT = 4 F \lambda^2 r\,\mathrm dr, \qquad
+\mathrm d\CP = \lambda\,\mathrm d\CT + \frac{\sigma}{2} C_d(\alpha)\, r^3\,\mathrm dr, \qquad
+\alpha = \theta - \lambda/r ,
+\end{equation}
+with the drag polar $C_d = d_0 + d_1\alpha + d_2\alpha^2$. The blade is split into $N$ elements of equal width between the root cutout $r_0$ and the tip, and the integrals use the midpoint rule. Pitch is given at $r = 0.75$ ($\theta_{0.75}$) for twisted blades.
+
+\section{Code}
+The code is plain MATLAB (R2025b) with no toolboxes:
+\begin{itemize}
+\item \texttt{src/isa\_atmosphere.m}: standard atmosphere, 0 to 11\,km.
+\item \texttt{src/momentum\_hover.m}: momentum theory; all outputs in SI units.
+\item \texttt{src/bemt\_hover.m}: BEMT with tip loss, any pitch distribution, root cutout and drag polar. It also returns the blade element thrust $\tfrac12\sigma a_0\!\int(\theta r^2 - \lambda r)\,\mathrm dr$ as an internal check.
+\item \texttt{tests/verify\_all.m}, \texttt{validation/validate\_knight\_hefner.m}, \texttt{studies/chapter4\_redo.m}: the three studies of this report. Each writes its results as CSV files; the figures are drawn from these files.
+\end{itemize}
+
+\section{Verification}
+Table~\ref{tab:verif} lists the tests and Figure~\ref{fig:verif} shows three of them. All 28 tests pass.
+
+\begin{table}[H]
+\centering\small
+\caption{Verification tests. ``Error'' is the largest relative error over the test, unless stated otherwise.}
+\label{tab:verif}
+\begin{tabularx}{\textwidth}{@{}l X l@{}}
+\toprule
+ID & Test & Result \\
+\midrule
+V1 & Air density at 0 to 4\,km against the 1976 US Standard Atmosphere table (5 digits) & error $\le 4.4\times10^{-6}$ \\
+V2 & Momentum theory against a hand calculation (27,500\,kg, $R$ = 10\,m): $T$, $A$, $v_i$ = 18.72\,m/s, $P_i$, FM = 1 & error $\le 7.4\times10^{-9}$ \\
+V3 & BEMT with ideal twist $\theta = \theta_\mathrm{tip}/r$, no drag, no tip loss: uniform inflow, $\CT = 2\lambda^2$, $\CP = \CT^{3/2}/\sqrt2$, FM = 1 & error $\le 10^{-16}$ \\
+V4 & Linear twist, no tip loss: inflow against the exact $\lambda(r)$ of Eq.~(\ref{eq:bemt}) with $F = 1$ & error 0 at the elements \\
+V4 & Grid convergence of $\CT$ and $\CP$ against exact integrals, $N$ = 10 to 640 & observed order 2.00 \\
+V4 & Grid convergence index \cite{celik2008} on $N$ = 40, 80, 160 & $p$ = 1.995; band $3.5\times10^{-6}$ covers the true error $2.8\times10^{-6}$ \\
+V5 & Tip loss: momentum and blade element thrust agree; fixed-point residual & $4\times10^{-16}$; $1.3\times10^{-14}$ \\
+V5 & Tip loss lowers $\CT$ at fixed pitch; $\kappa > 1$; untwisted rotor has larger $\kappa$ (1.122) than a twisted one (1.037) at the same $\CT$ & pass \\
+V6 & Tip loss vanishes as $N_b\to\infty$ at fixed $\sigma$ (1024 blades against no tip loss); $\CT$ rises with $N_b$ & error $2.8\times10^{-5}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{verification.pdf}
+\caption{Verification. (a) The error of $\CT$ and $\CP$ falls as $1/N^2$. (b) The computed inflow lies on the exact solution. (c) Prandtl tip loss factor for 2, 4 and 8 blades.}
+\label{fig:verif}
+\end{figure}
+
+The tests also caught one real mistake during development. The first version used geometric altitude directly in the standard atmosphere formulas, which are written for geopotential altitude. The density error was $3\times10^{-4}$ at 4\,km, small but outside the table accuracy, and test V1 failed until the conversion was added.
+
+\section{Validation against Knight and Hefner (1937)}
+\subsection{Test data}
+Knight and Hefner tested four rotor models with 2, 3, 4 and 5 blades in the 9-foot wind tunnel of the Georgia School of Technology \cite{knight1937}. The blades were identical: NACA 0015 section, 2\,in (0.0508\,m) chord from the tip to $r$ = 5\,in, no twist, on rotors of 5\,ft (1.524\,m) diameter. The rotors ran at about 960\,rpm (tip speed about 77\,m/s, tip Mach number about 0.22, tip Reynolds number 242,000). The measured thrust and torque are given in Tables I to IV of the report for pitch angles of 0 to 12$^\circ$, with an accuracy of $\pm$1\% for thrust and torque and $\pm 0.05^\circ$ for pitch.
+
+Two points need care:
+\begin{itemize}
+\item \textbf{Coefficient definitions.} Knight and Hefner write $T = \tfrac{\rho}{2}\pi R^2(\Omega R)^2 \CT$ and $Q = \tfrac{\rho}{2}\pi R^2(\Omega R)^2 R\,C_Q$. Their $\CT$ and $C_Q$ are therefore twice the modern $\CT$ and $\CP$. All their values were divided by 2.
+\item \textbf{Transcription.} The tables were typed by hand. The script checks every value against the $\CT/\sigma^2$ and $C_Q/\sigma^3$ columns of the same tables; the largest difference is 1.3\%, which is the rounding of those columns.
+\end{itemize}
+
+\subsection{Model inputs}
+The airfoil inputs come from Knight and Hefner's separate two-dimensional tests of a NACA 0015 airfoil at the same Reynolds number, not from the rotor data: $a_0 = 5.75$ per radian and $C_d = 0.0113 + 0.75\alpha^2$ \cite{knight1937}. A least-squares fit of their airfoil tables V and VI gives $a_0 = 5.90$ and $C_d = 0.0109 + 0.77\alpha^2$, close to these values. The root cutout is $r_0 = 5/30$; moving it to $r_0 = 1.5/30$ (the end of the root fairing) changes $\CT$ by 0.2\% and $\CP$ by less than 0.1\%. BEMT uses 400 elements.
+
+\subsection{Results}
+Figure~\ref{fig:valid} and Table~\ref{tab:valid} compare three models with the tests. Power is compared at the measured thrust, which separates the power error from the thrust error. The points at 0 and 1$^\circ$ are left out of the mean errors because their thrust is close to zero.
+
+\begin{table}[H]
+\centering\small
+\caption{Mean absolute error against Knight and Hefner, pitch 2 to 12$^\circ$ (29 points). MMT: modified momentum theory.}
+\label{tab:valid}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{$\CT$ at measured pitch} & \multicolumn{2}{c}{$\CP$ at measured $\CT$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Rotor & $\sigma$ & BEMT + tip loss & BEMT, no tip loss & BEMT + tip loss & MMT, $\kappa$ = 1.15 \\
+\midrule
+2 blades & 0.0424 & 4.1\% & 5.8\% & 4.4\% & 11.8\% \\
+3 blades & 0.0636 & 5.8\% & 9.4\% & 7.0\% & 13.0\% \\
+4 blades & 0.0849 & 8.6\% & 11.6\% & 10.1\% & 14.7\% \\
+5 blades & 0.1061 & 11.2\% & 14.6\% & 9.0\% & 12.4\% \\
+\midrule
+All & & \textbf{7.6\%} & 10.6\% & \textbf{8.0\%} & 13.3\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{knight_hefner_validation.pdf}
+\caption{Validation. (a) Thrust against pitch; error bars are twice the test uncertainty (force and pitch). (b) Power against thrust. (c) Figure of merit. (d) Error of BEMT with tip loss; circles: thrust at the measured pitch, squares: power at the measured thrust.}
+\label{fig:valid}
+\end{figure}
+
+\subsection{Discussion}
+Each step up in the model improves the agreement: tip loss lowers the thrust error from 10.6\% to 7.6\%, and BEMT predicts power better than modified momentum theory with the textbook $\kappa$ = 1.15. The remaining differences have a clear pattern:
+\begin{itemize}
+\item \textbf{Thrust at low pitch is too high} (10 to 28\% at 2 to 4$^\circ$, larger for more blades). The error falls as the pitch rises: at 10$^\circ$ and above it is at most 4.7\%, and 8 of these 10 points are within 3.2\%. Knight and Hefner found the same gap between their own theory and their tests at small pitch \cite{knight1937}. A likely cause is the low Reynolds number: their airfoil table gives a lift slope near zero angle of about 5.4 per radian, below the 5.75 used here, and the inner parts of the blade run at even lower Reynolds numbers. This was not tuned, to keep the validation honest.
+\item \textbf{Power is too low} at the measured thrust for $\theta \ge 6^\circ$: by 1 to 6\% for 2 blades and by 5 to 10\% (about 8\%) for 3 to 5 blades. The rotor blades have more profile drag than the two-dimensional airfoil: Knight and Hefner themselves had to raise the drag factor from 0.75 (airfoil tests) to 1.25 to match their rotor torque \cite{knight1937}. As a result BEMT over-predicts the figure of merit (about 0.65 against 0.60 measured at high thrust).
+\end{itemize}
+For the use in Section~\ref{sec:param}, the result is: thrust at a given pitch is predicted within about 5\% at normal pitch angles, and power should be read as up to about 8\% too low for solidities like those of real rotors.
+
+\section{Parametric study with realistic inputs}
+\label{sec:param}
+\subsection{Inputs}
+The study keeps the weight range (27,000 to 31,000\,kg) and altitude range (0 to 4\,km) of the original project. The radius is 9 to 12\,m instead of 1.5 to 3\,m. The full-scale airfoil values are Knight and Hefner's estimates for large rotors, $a_0 = 5.75$ and $C_d = 0.009 + 0.3\alpha^2$, with a stall limit of about 14$^\circ$ angle of attack \cite{knight1937}. The baseline rotor is a typical heavy-lift layout chosen for this study, not a specific aircraft: 5 blades, chord 0.85\,m, radius 11\,m ($\sigma$ = 0.123), linear twist $-10^\circ$, root cutout 0.15$R$, tip speed 220\,m/s.
+
+\subsection{Disk area and momentum theory}
+Figure~\ref{fig:area} shows why the original results were so far off. With a disk of 7 to 28\,m$^2$, a 27,500\,kg helicopter would need an induced velocity of 62 to 125\,m/s and an ideal power of 17 to 34\,MW. With $R$ = 9 to 12\,m the disk area is 254 to 452\,m$^2$, the induced velocity is 15 to 21\,m/s and the ideal power is 4.1 to 5.5\,MW (Figure~\ref{fig:mt}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{fig1_original_vs_realistic_area.pdf}
+\caption{Induced velocity and ideal power against disk area for 27,500\,kg at sea level. Red: disk areas of the original project; green: this study.}
+\label{fig:area}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig2_momentum_theory.pdf}
+\caption{Momentum theory with realistic radius. (a, b) Induced velocity and ideal power rise with altitude and fall with radius. (c) Ideal power loading against disk loading: all weights fall on one curve, because $T/P_i = \sqrt{2\rho/(T/A)}$ depends only on disk loading and air density.}
+\label{fig:mt}
+\end{figure}
+
+\subsection{Number of blades and chord}
+Figures~\ref{fig:nb} and \ref{fig:chord} repeat the blade studies of the original project with BEMT. Adding blades or chord raises the solidity, so the rotor needs less pitch for a given thrust (at $\CT$ = 0.012: 16.8$^\circ$ with 3 blades, 11.0$^\circ$ with 7 blades). Power at a given thrust changes little, because only the profile power $\sigma C_{d0}/8$ depends directly on solidity. At low and medium thrust, a higher solidity therefore lowers the figure of merit; at high thrust it raises the maximum figure of merit (0.77 with 3 blades, 0.82 with 7 blades in this model) because the blades work at lower angles of attack. Power always increases with thrust.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig3_bemt_blade_number.pdf}
+\caption{Effect of the number of blades ($c$ = 0.85\,m, $R$ = 11\,m).}
+\label{fig:nb}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig4_bemt_chord.pdf}
+\caption{Effect of the chord (5 blades, $R$ = 11\,m).}
+\label{fig:chord}
+\end{figure}
+
+\subsection{Power to hover}
+Figure~\ref{fig:design} and Table~\ref{tab:design} give the power needed to hover 27,500\,kg with the baseline blades. A larger rotor needs less power and less pitch. Altitude raises the power by about 19\% from sea level to 4\,km for $R$ = 11\,m. For 27,000 to 31,000\,kg at sea level with $R$ = 11\,m, the power is 5.7 to 6.9\,MW.
+
+\begin{table}[H]
+\centering\small
+\caption{Hover of 27,500\,kg, baseline blades (5 blades, $c$ = 0.85\,m), BEMT. The last column adds the 8\% power under-prediction found in the validation.}
+\label{tab:design}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$R$ (m) & Altitude & $\CT/\sigma$ & $\theta_{0.75}$ (deg) & FM & Ideal power (MW) & BEMT power (MW) & Corrected (MW) \\
+\midrule
+9  & 0     & 0.119 & 15.6 & 0.80 & 5.61 & 7.01 & 7.6 \\
+9  & 4\,km & 0.178 & 21.1 & 0.81 & 6.86 & 8.51 & 9.2 \\
+10 & 0     & 0.107 & 14.0 & 0.79 & 5.05 & 6.37 & 6.9 \\
+10 & 4\,km & 0.160 & 18.9 & 0.80 & 6.17 & 7.67 & 8.3 \\
+11 & 0     & 0.097 & 12.7 & 0.78 & 4.59 & 5.87 & 6.3 \\
+11 & 4\,km & 0.145 & 17.2 & 0.80 & 5.61 & 7.00 & 7.6 \\
+12 & 0     & 0.089 & 11.6 & 0.77 & 4.21 & 5.47 & 5.9 \\
+12 & 4\,km & 0.133 & 15.7 & 0.80 & 5.14 & 6.45 & 7.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig5_hover_design_points.pdf}
+\caption{Hover of 27,500\,kg. (a) Power (solid), ideal power (dashed) and the +8\% band from the validation. (b) Collective pitch. (c) Mean lift coefficient $6\CT/\sigma$.}
+\label{fig:design}
+\end{figure}
+
+The model uses a straight lift curve and has no stall. The angle-of-attack check stays below 14$^\circ$ in all cases, but a mean lift coefficient near 1 (radius 9\,m at 3 to 4\,km, Figure~\ref{fig:design}c) means the blades are heavily loaded, and those cases should not be trusted without a stall model. In the same way, the figures of merit of 0.77 to 0.81 are likely too high by about 8\%, following the validation.
+
+\section{Corrections to the original project}
+\label{sec:corrections}
+\begin{table}[H]
+\centering\small
+\caption{Problems found in chapter 4 of the original report \cite{grad2025} and how this study treats them.}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.33\textwidth} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Original & Correction \\
+\midrule
+Disk area 7 to 28\,m$^2$ ($R$ = 1.5 to 3\,m) for 27,500\,kg & $R$ = 9 to 12\,m; induced velocity 15 to 21\,m/s instead of 62 to 125\,m/s \\
+Power axis in ``W'' with values 1.7 to 4 & The values are about $10^7$\,W; this study plots MW \\
+Induced velocity in ``m/s$^2$'' (Figs. 4-4, 4-5); power in ``m/s$^2$'' (Fig. 4-6) & m/s and MW \\
+Five curves all labelled ``Figure of Merit = 1'' (Figs. 4-7, 4-8) & The figure of merit is computed by BEMT for each case \\
+$\CT$ up to 8 and $\CP$ up to 1.6 (Figs. 4-9, 4-11) & Realistic $\CT$ is about 0.01 to 0.03 (Table~\ref{tab:design}) \\
+Separate power loading curves for each weight (Fig. 4-12) & One curve at a given air density (Figure~\ref{fig:mt}c) \\
+$\CT$ up to 1 at 0.05\,rad pitch (Figs. 4-14, 4-18, 4-21) & $\CT \approx 0.012$ at 12.7$^\circ$ for the baseline rotor \\
+Figure of merit plotted up to $\CT$ = 0.18 & Curves end at the stall limit \\
+Text says power coefficient ``decreases'' with thrust coefficient (Figs. 4-15, 4-16, 4-19) & Power always increases with thrust, as the plots themselves show \\
+Comparison with ``measured'' data without a named source (Fig. 4-22) & Validation against a named, public test report with stated accuracy (Section 5) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Limitations and further work}
+\begin{itemize}
+\item The lift curve is straight and there is no stall or compressibility model. A table-based airfoil polar with Reynolds and Mach number effects would address the low-pitch thrust error and the power under-prediction seen in the validation, but it would need care so that it does not become tuning to the same test data.
+\item Only one validation case is used. A second, modern case such as the hover test of Caradonna and Tung \cite{caradonna1981}, with twist-free blades and measured blade loading, would test the inflow distribution and not only the totals.
+\item The parametric study uses a generic rotor. Comparing with a real helicopter would need its published rotor data.
+\end{itemize}
+
+\section{Conclusions}
+\begin{enumerate}
+\item The hover code was rebuilt in MATLAB and passes 28 verification tests, including an exact inflow solution and second-order grid convergence.
+\item Against the Knight and Hefner rotor tests, with independent airfoil inputs, BEMT with tip loss gives a mean error of 7.6\% in thrust and 8.0\% in power at the measured thrust. It is better than BEMT without tip loss and than modified momentum theory. Thrust is within 5\% at 10$^\circ$ pitch and above; power is up to 10\% low (about 8\% for 3 to 5 blades).
+\item The large errors in the original project came mainly from a rotor disk about 15 times too small, plus unit and labelling errors. With realistic inputs, hovering 27,500\,kg with an 11\,m rotor at sea level needs about 6\,MW.
+\end{enumerate}
+
+\section*{Data and code availability}
+The code, the typed test data, the results and the scripts for all figures are available at \url{https://github.com/EngMuhammedFlati/hover-rotor-bemt} under the MIT License. The report text and figures are under CC BY 4.0.
+
+\section*{Acknowledgements}
+The original graduation project was a team project with Ahmed Ammar Osman and Jassam Altaj Omer, supervised by Colonel Eng.\ Dr.\ Yassir Abbas Awad Alkreem. This report is a new, independent rebuild of the code and analysis.
+
+\begin{thebibliography}{9}
+\bibitem{grad2025} M. A. Kjol, A. A. Osman and J. A. Omer, \textit{Comparative Analysis of the Theoretical Models for Hover Flight}, B.Sc. graduation project, Karary University, January 2025.
+\bibitem{leishman2006} J. G. Leishman, \textit{Principles of Helicopter Aerodynamics}, 2nd ed., Cambridge University Press, 2006.
+\bibitem{knight1937} M. Knight and R. A. Hefner, \textit{Static Thrust Analysis of the Lifting Airscrew}, NACA TN-626, 1937. NTRS 19930081433.
+\bibitem{ussa1976} \textit{U.S. Standard Atmosphere, 1976}, NOAA, NASA and USAF, Washington, 1976.
+\bibitem{celik2008} I. B. Celik, U. Ghia, P. J. Roache, C. J. Freitas, H. Coleman and P. E. Raad, ``Procedure for estimation and reporting of uncertainty due to discretization in CFD applications,'' \textit{Journal of Fluids Engineering}, 130(7), 078001, 2008.
+\bibitem{caradonna1981} F. X. Caradonna and C. Tung, \textit{Experimental and Analytical Studies of a Model Helicopter Rotor in Hover}, NASA TM-81232, 1981.
+\end{thebibliography}
+
+\end{document}

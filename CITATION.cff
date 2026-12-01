@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use this code or its results, please cite it as below."
+title: "Hover rotor performance: momentum theory and BEMT with verification and validation"
+type: software
+authors:
+  - family-names: Flati
+    given-names: Muhammed Abdalrahman Kjol
+    affiliation: "Karary University (B.Sc. Aeronautical Engineering)"
+version: 1.0.0
+date-released: 2026-12-01
+license: MIT
+keywords:
+  - helicopter
+  - rotor
+  - hover
+  - momentum theory
+  - blade element momentum theory
+  - verification and validation
+  - MATLAB
+abstract: >-
+  MATLAB code for helicopter rotor hover performance using simple momentum theory and blade
+  element momentum theory with Prandtl tip loss. Verified with 28 tests against exact answers
+  and validated against the rotor tests of Knight and Hefner (NACA TN-626, 1937), with a
+  parametric study using realistic inputs and a technical report.
+references:
+  - type: report
+    title: "Static Thrust Analysis of the Lifting Airscrew"
+    authors:
+      - family-names: Knight
+        given-names: Montgomery
+      - family-names: Hefner
+        given-names: Ralph A.
+    institution:
+      name: "National Advisory Committee for Aeronautics"
+    number: "TN-626"
+    year: 1937

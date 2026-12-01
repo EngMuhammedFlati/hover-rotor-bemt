@@ -1,0 +1,11 @@
+# test-report PDF (free at https://ntrs.nasa.gov/citations/19930081433)
+validation/sources/
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+# MATLAB / Python
+*.asv
+__pycache__/
