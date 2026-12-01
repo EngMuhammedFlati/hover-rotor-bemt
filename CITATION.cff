@@ -36,3 +36,12 @@ references:
       name: "National Advisory Committee for Aeronautics"
     number: "TN-626"
     year: 1937
+  - type: report
+    title: "Hover Performance of a Helicopter Rotor: A Rebuilt Momentum and Blade Element Code with Verification and Validation"
+    authors:
+      - family-names: Flati
+        given-names: Muhammed Abdalrahman Kjol
+    institution:
+      name: "Zenodo"
+    year: 2026
+    doi: 10.5281/zenodo.24726190

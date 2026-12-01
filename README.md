@@ -1,6 +1,7 @@
 # Hover rotor performance: momentum theory and BEMT with verification and validation
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24723137.svg)](https://doi.org/10.5281/zenodo.24723137)
+[![Code DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24723137.svg)](https://doi.org/10.5281/zenodo.24723137)
+[![Report DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24726190.svg)](https://doi.org/10.5281/zenodo.24726190)
 
 MATLAB code for the hover performance of a helicopter rotor, using simple momentum theory and
 blade element momentum theory (BEMT) with Prandtl tip loss. The code is checked in two ways:
@@ -11,7 +12,8 @@ blade element momentum theory (BEMT) with Prandtl tip loss. The code is checked 
 - **Validation**: comparison with the four rotor tests of Knight and Hefner (NACA TN-626, 1937),
   using airfoil inputs from their separate airfoil tests, with no tuning.
 
-The full write-up is in [`report/Hover_Rotor_VnV_Report.pdf`](report/Hover_Rotor_VnV_Report.pdf).
+The full write-up is in [`report/Hover_Rotor_VnV_Report.pdf`](report/Hover_Rotor_VnV_Report.pdf), also published
+as a technical report on Zenodo: https://doi.org/10.5281/zenodo.24726190
 
 ## Main results
 
@@ -83,8 +85,13 @@ new implementation with verification and validation added.
 
 ## Citation
 
+Report:
+M. A. K. Flati, *Hover Performance of a Helicopter Rotor: A Rebuilt Momentum and Blade Element Code
+with Verification and Validation*, technical report, Zenodo, 2026. https://doi.org/10.5281/zenodo.24726190
+
+Code:
 M. A. K. Flati, *Hover rotor performance: momentum theory and BEMT with verification and validation*,
-software and report, Zenodo, 2026. https://doi.org/10.5281/zenodo.24723137 (all versions;
+software, Zenodo, 2026. https://doi.org/10.5281/zenodo.24723137 (all versions;
 v1.0.0 is https://doi.org/10.5281/zenodo.24723138). See also `CITATION.cff`.
 
 ## License
